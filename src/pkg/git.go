@@ -24,6 +24,8 @@ import (
 type snapshot struct {
 	root, cur, state string // state : "", "merge", "rebase", "revert"
 	files            []fileItem
+	remotes          []remote
+	rbranches        []string
 	branches         []string
 	commits, stash   []string
 	unmerged         []string
@@ -157,6 +159,7 @@ func loadSnapshot() tea.Msg {
 			break
 		}
 	}
+	s.loadRemotes()
 	return s
 }
 

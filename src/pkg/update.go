@@ -11,11 +11,35 @@ import (
 )
 
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	if m.editing {
+		switch e := msg.(type) {
+		case tea.WindowSizeMsg:
+			m.editor.SetWidth(max(e.Width-2, 20))
+			m.editor.SetHeight(max(e.Height-3, 5))
+		case tea.KeyPressMsg:
+			switch e.String() {
+			case "ctrl+s":
+				return m.saveEditor(), nil
+			case "esc":
+				m.editing = false
+				return m, nil
+			case "ctrl+c":
+				return m, tea.Quit
+			}
+		}
+		var cmd tea.Cmd
+		m.editor, cmd = m.editor.Update(msg)
+		if size, ok := msg.(tea.WindowSizeMsg); ok {
+			m.wterm, m.hterm = size.Width, size.Height
+		}
+		return m, cmd
+	}
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.wterm, m.hterm = msg.Width, msg.Height
 	case snapshot:
 		m.busy = false
+		m.noRepo = msg.err != nil && msg.root == ""
 		if msg.err != nil {
 			return m.note(msg.err.Error()), nil
 		}
@@ -68,6 +92,9 @@ func (m Model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	m.status = ""
 	if m.popup.open {
 		return m.handlePopupKey(k, msg.Key().Text)
+	}
+	if next, cmd, ok := m.extraKey(k); ok {
+		return next, cmd
 	}
 	if k == "?" {
 		m.help = true
@@ -188,9 +215,7 @@ func (m Model) apply(p popup) (tea.Model, tea.Cmd) {
 	case popupResetSoft:
 		return m.git([]string{"reset", "--soft", "HEAD~1"})
 	case popupForcePush:
-		done := false
-		m.busy = true
-		return m, run(m.root, &done, []string{"push", "--force-with-lease"})
+		return m.pushAll(true)
 	case popupAbandonConflict:
 		m.conflict = conflictFile{}
 		return m.git([]string{p.target, "--abort"})
@@ -201,6 +226,8 @@ func (m Model) apply(p popup) (tea.Model, tea.Cmd) {
 		}
 	case popupKeepFile:
 		return m.git([]string{"add", "-A", "--", p.target})
+	default:
+		return m.applyExtra(p)
 	}
 	return m, nil
 }

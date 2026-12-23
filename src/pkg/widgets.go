@@ -429,7 +429,7 @@ func renderKeys(m Model) string {
 			keys = []kv{{"g", "reprendre"}}
 		}
 		keys = append(keys, kv{"p", "pull"}, kv{"P", "push"})
-		keys = append([]kv{{"?", "aide"}, {"c", "commit"}}, keys...)
+		keys = append([]kv{{"?", "aide"}, {"o", "dépôts"}, {"b", "br. distantes"}, {"c", "commit"}}, keys...)
 	}
 
 	parts := make([]string, 0, len(keys))
