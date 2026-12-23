@@ -34,6 +34,7 @@ type snapshot struct {
 type doneMsg struct {
 	log     []string
 	rebased *bool // nil : inchangé
+	failed  bool
 }
 
 type previewMsg struct{ key, text string }
@@ -166,6 +167,7 @@ func run(root string, rebased *bool, cmds ...[]string) tea.Cmd {
 		for _, c := range cmds {
 			msg.log = append(msg.log, "$ git "+strings.Join(c, " "))
 			if _, err := gitOut(root, c...); err != nil {
+				msg.failed = true
 				l := lines(err.Error())
 				msg.log = append(msg.log, l[:min(len(l), 4)]...)
 				return msg

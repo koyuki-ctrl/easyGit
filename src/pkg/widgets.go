@@ -356,7 +356,8 @@ func renderRightMain(m Model, width, innerH int) (string, string) {
 	case m.previewFor != m.previewKey():
 		content = "…"
 	default:
-		content = colorDiff(m.preText)
+		all := strings.Split(m.preText, "\n")
+		content = colorDiff(strings.Join(all[min(m.preScroll, len(all)-1):], "\n"))
 	}
 	return title, scroll(strings.Split(content, "\n"), 0, innerH, width)
 }
@@ -419,22 +420,31 @@ func renderKeys(m Model) string {
 	} else {
 		switch m.panel {
 		case 1:
-			keys = []kv{{"espace", "préparer"}, {"a", "tout"}, {"c", "commit"}, {"x", "restaurer"}, {"s", "stash"}}
+			keys = []kv{{"espace", "préparer"}, {"a", "tout"}, {"x", "restaurer"}, {"s", "stash"}}
 		case 2:
-			keys = []kv{{"Enter", "changer"}, {"n", "nouvelle"}, {"m", "fusionner"}}
+			keys = []kv{{"Enter", "changer"}, {"n", "nouvelle"}, {"m", "fusionner"}, {"d", "supprimer"}}
 		case 3:
-			keys = []kv{{"v", "revert"}, {"r", "rebase"}}
+			keys = []kv{{"v", "annuler ce commit"}, {"r", "rebase"}}
 		case 4:
 			keys = []kv{{"g", "reprendre"}}
 		}
-		keys = append(keys, kv{"p", "pull"}, kv{"P", "push"}, kv{"z", "revenir en arrière"})
+		keys = append(keys, kv{"p", "pull"}, kv{"P", "push"})
+		keys = append([]kv{{"?", "aide"}, {"c", "commit"}}, keys...)
 	}
 
 	parts := make([]string, 0, len(keys))
 	for _, k := range keys {
 		parts = append(parts, lipgloss.NewStyle().Foreground(cBorder).Render(k.k+": ")+k.l)
 	}
-	return fit(strings.Join(parts, "  "), m.wterm)
+	line := strings.Join(parts, "  ")
+	if m.status != "" {
+		c := cGreen
+		if m.statusErr {
+			c = cRed
+		}
+		line = lipgloss.NewStyle().Foreground(c).Bold(true).Render(clean(m.status)) + "  " + line
+	}
+	return fit(line, m.wterm)
 }
 
 // ---------- Assembly ----------

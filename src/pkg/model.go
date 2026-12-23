@@ -21,6 +21,7 @@ const (
 	popupResolveEdit
 	popupForcePush
 	popupKeepFile
+	popupDeleteBranch
 )
 
 type popup struct {
@@ -50,6 +51,11 @@ type Model struct {
 	hunkIdx  int
 
 	popup popup
+
+	help      bool
+	preScroll int
+	status    string
+	statusErr bool
 }
 
 func New() Model {
@@ -62,6 +68,7 @@ func (m Model) inConflict() bool {
 
 func (m Model) note(s string) Model {
 	m.cmdLog = append(m.cmdLog, s)
+	m.status, m.statusErr = s, true
 	return m
 }
 

@@ -24,13 +24,28 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, m.preview()
 	case doneMsg:
 		m.cmdLog = append(m.cmdLog, msg.log...)
+		m.status, m.statusErr = "✓ Terminé", msg.failed
+		if msg.failed {
+			m.status = "✗ Échec : voir Commandes Git"
+		}
 		if msg.rebased != nil {
 			m.rebased = *msg.rebased
 		}
 		return m, loadSnapshot
 	case previewMsg:
 		if msg.key == m.previewKey() {
+			if msg.key != m.previewFor {
+				m.preScroll = 0
+			}
 			m.previewFor, m.preText = msg.key, msg.text
+		}
+	case tea.MouseClickMsg:
+		return m.handleMouse(msg.Mouse())
+	case tea.MouseWheelMsg:
+		return m.handleMouse(msg.Mouse())
+	case tea.PasteMsg:
+		if m.popup.open && m.popup.input {
+			m.popup.value += strings.Join(strings.Fields(msg.Content), " ")
 		}
 	case tea.KeyPressMsg:
 		return m.handleKey(msg)
@@ -46,14 +61,36 @@ func (m Model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	if m.busy {
 		return m, nil
 	}
+	if m.help {
+		m.help = false
+		return m, nil
+	}
+	m.status = ""
 	if m.popup.open {
 		return m.handlePopupKey(k, msg.Key().Text)
+	}
+	if k == "?" {
+		m.help = true
+		return m, nil
 	}
 	if k == "R" {
 		return m.reload()
 	}
 	if m.inConflict() {
 		return m.handleConflictKey(k)
+	}
+	switch k {
+	case "j":
+		k = "down"
+	case "k":
+		k = "up"
+	case "h":
+		k = "left"
+	case "l":
+		k = "right"
+	}
+	if next, cmd, ok := m.handleUXKey(k); ok {
+		return next, cmd
 	}
 	return m.handleMainKey(k)
 }
@@ -113,12 +150,17 @@ func (m Model) apply(p popup) (tea.Model, tea.Cmd) {
 	switch p.action {
 	case popupCommit:
 		if strings.TrimSpace(p.value) != "" {
+			if p.target == "all" {
+				return m.git([]string{"add", "-A"}, []string{"commit", "-m", p.value})
+			}
 			return m.git([]string{"commit", "-m", p.value})
 		}
 	case popupBranchName:
 		if p.value != "" {
 			return m.git([]string{"switch", "-c", p.value})
 		}
+	case popupDeleteBranch:
+		return m.git([]string{"branch", "-d", p.target})
 	case popupRestoreFile:
 		for _, f := range m.files {
 			if f.name != p.target {
@@ -305,11 +347,6 @@ func (m Model) handlePanelKey(k string) (tea.Model, tea.Cmd) {
 				c = append(c, f.orig)
 			}
 			return m.git(c)
-		case k == "c":
-			if !slices.ContainsFunc(m.files, func(f fileItem) bool { return f.staged }) {
-				return m.note("# préparez d'abord un fichier (espace)"), nil
-			}
-			return m.prompt(popupCommit, "", "Message du commit"), nil
 		case k == "x" && ok:
 			n := m.files[i].name
 			return m.ask(popupRestoreFile, n, "Jeter définitivement les changements de "+n+" ?"), nil
