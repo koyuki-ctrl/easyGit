@@ -46,7 +46,7 @@ func (m Model) scrollPreview(d int) Model {
 
 // handleMouse : clic pour choisir, molette pour parcourir.
 func (m Model) handleMouse(e tea.Mouse) (tea.Model, tea.Cmd) {
-	if m.busy || m.popup.open || m.help || m.noRepo || m.screen != "" || m.inConflict() || m.wterm < 80 || m.hterm < 24 {
+	if m.busy || m.popup.open || m.help || m.inConflict() || m.wterm < 80 || m.hterm < 24 {
 		return m, nil
 	}
 	delta := 0
@@ -98,8 +98,7 @@ func renderHelp(m Model) string {
 		"Partager     p : recevoir (pull), P : envoyer (push)",
 		"Fichiers     a : tout préparer, x : jeter, s : mettre de côté",
 		"Branches     Enter : y aller, n : créer, m : fusionner,",
-		"             d : supprimer, D : forcer",
-		"Distant      o : dépôts, b : branches distantes",
+		"             d : supprimer",
 		"Historique   v : annuler un commit, r : rebaser,",
 		"             z : défaire le dernier commit",
 		"Stash        g : reprendre",

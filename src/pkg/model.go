@@ -1,7 +1,5 @@
 package pkg
 
-import "charm.land/bubbles/v2/textarea"
-
 type fileItem struct {
 	name, orig string
 	x, y       byte // codes de git status
@@ -55,11 +53,6 @@ type Model struct {
 	popup popup
 
 	help      bool
-	noRepo    bool
-	screen    string
-	cursor    int
-	editing   bool
-	editor    textarea.Model
 	preScroll int
 	status    string
 	statusErr bool
